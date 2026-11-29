@@ -128,7 +128,6 @@ export async function run(argv, { fetch = globalThis.fetch, log = console.log, n
   let rerun;
   if (opts.urls.length > 0) {
     urls = opts.urls;
-    rerun = '<the same URLs>';
   } else {
     const entries = await sitemapEntries(fetch);
     if (entries.length === 0) throw new Error('the live sitemap has no URLs');
@@ -183,7 +182,10 @@ export async function run(argv, { fetch = globalThis.fetch, log = console.log, n
     log(`IndexNow ${res.status}: submitted ${batch.length} URLs`);
   }
   if (held > 0) {
-    log(`${held} more URLs held back (${MAX_PER_POST} per POST). Wait an hour, then send the next batch: npm run indexnow -- ${rerun} --offset ${opts.offset + MAX_PER_POST}`);
+    const next = rerun
+      ? `${rerun} --offset ${opts.offset + MAX_PER_POST}`
+      : unique.slice(opts.offset + MAX_PER_POST).map((u) => `'${u.replaceAll("'", "'\\''")}'`).join(' ');
+    log(`${held} more URLs held back (${MAX_PER_POST} per POST). Wait an hour, then send the next batch: npm run indexnow -- ${next}`);
   }
   return 0;
 }

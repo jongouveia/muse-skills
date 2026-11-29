@@ -108,6 +108,7 @@ test('explicit URLs are capped at 100 per POST too', async () => {
   assert.equal(code, 0);
   assert.equal(net.posts[0].urlList.length, 100);
   assert.match(out, /20 .*held back/);
+  assert.ok(out.endsWith(`npm run indexnow -- ${pages(120).slice(100).map((u) => `'${u}'`).join(' ')}`));
 });
 
 test('no arguments sends only URLs whose lastmod is on or after yesterday', async () => {
