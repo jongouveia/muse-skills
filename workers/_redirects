@@ -1,0 +1,5 @@
+# Copied to dist/_redirects by `npm run build:workers`. Mirrors vercel.json "redirects".
+# The two host redirects (muse-skills.vercel.app, www.museskills.dev) cannot be
+# expressed here; at cutover use a zone Redirect Rule for www.
+/entry/grocery-price-book /entry/price-history-checker/ 308
+/entry/grocery-price-book/ /entry/price-history-checker/ 308

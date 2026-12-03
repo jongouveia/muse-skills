@@ -1,0 +1,15 @@
+// Pilot of museskills.dev on Cloudflare Workers static assets. Not a cutover:
+// no custom domain, no DNS. Vercel stays production. See docs/CLOUDFLARE-WORKERS-PILOT.md.
+{
+  "name": "muse-skills-pilot",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    // Astro builds /x/index.html with trailingSlash "always"; /x redirects to /x/.
+    "html_handling": "auto-trailing-slash",
+    // Serves dist/404.html with status 404, like Vercel.
+    "not_found_handling": "404-page"
+  }
+}
