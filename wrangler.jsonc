@@ -2,14 +2,18 @@
 // no custom domain, no DNS. Vercel stays production. See docs/CLOUDFLARE-WORKERS-PILOT.md.
 {
   "name": "muse-skills-pilot",
+  "main": "workers/index.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "preview_urls": false,
   "assets": {
     "directory": "./dist",
-    // Astro builds /x/index.html with trailingSlash "always"; /x redirects to /x/.
-    "html_handling": "auto-trailing-slash",
+    "binding": "ASSETS",
+    // Exact files only: no redirects. workers/index.js maps /x and /x/ to x/index.html.
+    "html_handling": "none",
     // Serves dist/404.html with status 404, like Vercel.
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    // Every request goes through the Worker so /about answers 200.
+    "run_worker_first": true
   }
 }

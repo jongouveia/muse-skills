@@ -13,20 +13,6 @@
   # Pilot only. Remove this line in the cutover PR.
   X-Robots-Tag: noindex
 
-# Every HTML page is /, /404.html or a directory index ending in /.
-/
-  Content-Type: text/html; charset=utf-8
-/*/
-  Content-Type: text/html; charset=utf-8
-/404.html
-  Content-Type: text/html; charset=utf-8
-/googled97205a7373041c6.html
-  Content-Type: text/html; charset=utf-8
-/robots.txt
-  Content-Type: text/plain; charset=utf-8
-/6a03572bd4746e3cd34f971e1e44d8a9.txt
-  Content-Type: text/plain; charset=utf-8
-
 # Hashed build output. Vercel sends the same value.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
