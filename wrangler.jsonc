@@ -1,0 +1,24 @@
+// museskills.dev on Cloudflare Workers static assets (production since the
+// cutover; Vercel project muse-skills is the rollback). See docs/CLOUDFLARE-WORKERS-PILOT.md.
+{
+  "name": "muse-skills-pilot",
+  "main": "workers/index.js",
+  "compatibility_date": "2026-11-01",
+  // No workers.dev copy: it would serve the site without noindex.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "museskills.dev", "custom_domain": true },
+    { "pattern": "www.museskills.dev", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Exact files only: no redirects. workers/index.js maps /x and /x/ to x/index.html.
+    "html_handling": "none",
+    // Serves dist/404.html with status 404, like Vercel.
+    "not_found_handling": "404-page",
+    // Every request goes through the Worker so /about answers 200.
+    "run_worker_first": true
+  }
+}
