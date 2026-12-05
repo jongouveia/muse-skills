@@ -38,10 +38,16 @@ All 184 sitemap URLs and all 16 extra paths match on status, Content-Type, Cache
 
 Why a Worker: Tested modes: `auto-trailing-slash` answers 307 for `/about` and for `/x.html`. `none` serves exact files only, so `/about/` returns 404. The Worker maps page paths to `index.html` and runs with `none`. `_headers` rules match the mapped file path, so the Worker adds the utf-8 charset.
 
-## Cutover checklist (not done)
+## Cutover checklist
 
-1. Remove the `X-Robots-Tag` line from `workers/_headers`.
-2. Remove the `.workers.dev` noindex branch from the redirect in `workers/index.js`.
-3. Add the `www` Redirect Rule and the custom domain. Keep MX and TXT records.
-4. Check the zone settings `rum` and `email_obfuscation` are `off` (see the deskiq runbook).
-5. Re-run the parity script with `--a` set to the Vercel deployment URL.
+Code steps are done on this branch: the `X-Robots-Tag` lines are gone, the Worker sends `www.museskills.dev` to the apex with a 308, `workers_dev` is off, and `wrangler.jsonc` routes both hosts as custom domains. `npm test` covers them (`scripts/workers-index.test.mjs`).
+
+Before `wrangler deploy` (the deploy attaches the domains, so it is the cutover):
+
+1. Connect Workers Builds (or another deploy on push to `main`). Dude ships entries to `main` daily; without it they reach Vercel only.
+2. Check the zone settings `rum` and `email_obfuscation` are `off` (see the deskiq runbook).
+3. Delete the Vercel A record on the apex and the `www` CNAME. Keep the TXT record.
+4. `npm run build:workers`, then deploy from a clean checkout of `main`.
+5. Re-run the parity script with `--a` set to the Vercel deployment URL and `--b` set to `https://museskills.dev`.
+
+Rollback: restore the A record `76.76.21.21` and the CNAME `cname.vercel-dns.com`, both DNS only, after removing the custom domains.

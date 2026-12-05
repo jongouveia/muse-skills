@@ -10,8 +10,6 @@
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
   Strict-Transport-Security: max-age=63072000
   Access-Control-Allow-Origin: *
-  # Pilot only. Remove this line in the cutover PR.
-  X-Robots-Tag: noindex
 
 # Hashed build output. Vercel sends the same value.
 /_astro/*

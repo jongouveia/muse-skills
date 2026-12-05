@@ -1,11 +1,16 @@
-// Pilot of museskills.dev on Cloudflare Workers static assets. Not a cutover:
-// no custom domain, no DNS. Vercel stays production. See docs/CLOUDFLARE-WORKERS-PILOT.md.
+// museskills.dev on Cloudflare Workers static assets (production since the
+// cutover; Vercel project muse-skills is the rollback). See docs/CLOUDFLARE-WORKERS-PILOT.md.
 {
   "name": "muse-skills-pilot",
   "main": "workers/index.js",
   "compatibility_date": "2026-11-01",
-  "workers_dev": true,
+  // No workers.dev copy: it would serve the site without noindex.
+  "workers_dev": false,
   "preview_urls": false,
+  "routes": [
+    { "pattern": "museskills.dev", "custom_domain": true },
+    { "pattern": "www.museskills.dev", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

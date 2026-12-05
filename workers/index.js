@@ -7,7 +7,8 @@
    Worker also adds the utf-8 charset that Vercel sends and Cloudflare omits. */
 /* vercel.json "redirects" for paths. Vercel answers 308 with a plain-text body
    and no site headers except HSTS; the Worker does the same because _redirects only sees
-   the mapped file path. The two host redirects are not built (see the doc). */
+   the mapped file path. The Worker also sends www to the apex; muse-skills.vercel.app
+   stays on Vercel. */
 const REDIRECTS = {
   "/entry/grocery-price-book": "/entry/price-history-checker/",
   "/entry/grocery-price-book/": "/entry/price-history-checker/",
@@ -16,7 +17,10 @@ const REDIRECTS = {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const to = REDIRECTS[url.pathname];
+    // vercel.json host redirect: www to the apex, path and query kept.
+    const to = url.hostname === "www.museskills.dev"
+      ? `https://museskills.dev${url.pathname}`
+      : REDIRECTS[url.pathname];
     if (to) {
       const headers = {
         Location: to + url.search,
@@ -24,8 +28,6 @@ export default {
         "Strict-Transport-Security": "max-age=63072000",
         "Cache-Control": "public, max-age=0, must-revalidate",
       };
-      // Pilot only: remove with the X-Robots-Tag line in _headers.
-      if (url.hostname.endsWith(".workers.dev")) headers["X-Robots-Tag"] = "noindex";
       return new Response("Redirecting...\n", { status: 308, headers });
     }
     const last = url.pathname.split("/").pop();
