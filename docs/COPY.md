@@ -92,6 +92,18 @@ Strings live in `PROMPT_COPY.build` in `src/lib/categories.ts`; a Space entry sw
 - Curation: We sweep X, Threads, Reddit, and GitHub each week for shared Muse skills, and we take submissions. New skills land in a weekly batch. Entries marked "Written for this directory" came from its editors or from Muse itself; each one says so on its page.
 - Independence: Muse Skills is an independent community directory. It isn't affiliated with Meta. Muse and Muse AI are Meta's names.
 
+## Privacy page
+
+- Title: Privacy policy | Muse Skills
+- H1: Privacy policy
+- Date line: Effective December 13, 2026.
+- Lead: Muse Skills has no accounts and no sign-in. This page explains what the site records when you visit and where that data goes.
+- Analytics: The site uses Microsoft Clarity to see how visitors use its pages. Clarity is the only analytics tool on the site. It records session replays and heatmaps, which show how you scroll, click and move through a page. Clarity sets cookies in your browser, including `_clck` and `_clsk`. `_clck` keeps a Clarity user ID for this site, and `_clsk` joins your page views into one session recording. Microsoft processes this data under the Microsoft Privacy Statement (link: https://privacy.microsoft.com/privacystatement).
+- Submissions: The submit form does not send anything to us. It opens a prefilled issue on GitHub, and nothing is posted until you create that issue there. The GitHub General Privacy Statement (link) covers the issue.
+- Theme setting: The site saves your light or dark theme choice in your browser's local storage. That choice is not sent to us.
+- Contact: Send questions about this page to jon@pixelcove.co.
+- Clarity and this page must change together: a new analytics tool, cookie or form that sends data needs this page updated in the same PR.
+
 ## Starter packs
 
 - Index h1: Starter packs
@@ -104,5 +116,5 @@ Strings live in `PROMPT_COPY.build` in `src/lib/categories.ts`; a Space entry sw
 
 ## Footer
 
-- Columns: Browse (Skills, then each category) · Project (Starter packs, Guides, About, Submit a skill, GitHub)
+- Columns: Browse (Skills, then each category) · Project (Starter packs, Guides, About, Submit a skill, Privacy, GitHub)
 - Note: Independent community directory. Not affiliated with Meta.
