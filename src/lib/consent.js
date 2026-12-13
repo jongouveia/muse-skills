@@ -5,7 +5,8 @@
 // Clarity needs a consent signal for visits from the EEA, the UK and
 // Switzerland (Microsoft, since 2025-10-31). Visitors there get the banner and
 // Clarity runs cookieless until they accept. Everyone else gets Clarity as
-// before, with no banner and no consent call.
+// before, with no banner and no consent call, unless the browser sends Global
+// Privacy Control: that counts as a decline everywhere.
 
 export const CLARITY_ID = 'zsiakkz8ao';
 export const STORAGE_KEY = 'muse.consent';
@@ -52,22 +53,31 @@ export function inConsentRegion({ region, timeZone }) {
 }
 
 /**
- * @param {{ inRegion: boolean, choice: string | null, optOut: boolean }} input
+ * @param {{ inRegion: boolean, choice: string | null, optOut: boolean, gpc?: boolean }} input
+ *   optOut: Global Privacy Control or Do Not Track. gpc: Global Privacy Control alone.
  * @returns {{ consent: 'granted' | 'denied' | null, banner: boolean }}
  *   consent null means no consentv2 call (Clarity as before).
  */
-export function consentPlan({ inRegion, choice, optOut }) {
-  // A stored choice wins everywhere: anyone can decline from Cookie settings.
+export function consentPlan({ inRegion, choice, optOut, gpc = false }) {
+  // A stored choice wins everywhere, over GPC too: anyone can accept or
+  // decline from Cookie settings, and the same rule holds in and out of region.
   if (choice === 'granted') return { consent: 'granted', banner: false };
   if (choice === 'denied') return { consent: 'denied', banner: false };
+  // Global Privacy Control counts as a decline for every visitor.
+  if (gpc) return { consent: 'denied', banner: false };
   if (!inRegion) return { consent: null, banner: false };
-  // Global Privacy Control and Do Not Track count as a decline.
+  // In region, Do Not Track counts as a decline too. Outside it, DNT changes
+  // nothing: only GPC carries legal weight there.
   if (optOut) return { consent: 'denied', banner: false };
   return { consent: 'denied', banner: true };
 }
 
+export function hasGpcSignal(nav) {
+  return nav?.globalPrivacyControl === true;
+}
+
 export function hasOptOutSignal(nav, win) {
-  return nav?.globalPrivacyControl === true || nav?.doNotTrack === '1' || win?.doNotTrack === '1';
+  return hasGpcSignal(nav) || nav?.doNotTrack === '1' || win?.doNotTrack === '1';
 }
 
 export function clarityConsentArgs(state) {
@@ -147,6 +157,7 @@ export function startConsent(win, doc) {
     inRegion: inConsentRegion({ region: doc.documentElement.dataset.consentRegion, timeZone }),
     choice: readChoice(win.localStorage),
     optOut: hasOptOutSignal(win.navigator, win),
+    gpc: hasGpcSignal(win.navigator),
   });
   if (plan.consent === 'denied') clearClarityCookies(doc, win.location.hostname);
   loadClarity(win, doc, plan.consent);

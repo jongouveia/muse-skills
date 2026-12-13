@@ -145,3 +145,41 @@ test('clearClarityCookies clears only _clck and _clsk', () => {
     '_clsk=; Max-Age=0; path=/; domain=.museskills.dev',
   ]);
 });
+
+test('GPC outside the region counts as a decline; DNT alone does not', () => {
+  assert.deepEqual(consentPlan({ inRegion: false, choice: null, optOut: true, gpc: true }), { consent: 'denied', banner: false });
+  assert.deepEqual(consentPlan({ inRegion: false, choice: null, optOut: true, gpc: false }), { consent: null, banner: false });
+  assert.deepEqual(consentPlan({ inRegion: true, choice: null, optOut: true, gpc: true }), { consent: 'denied', banner: false });
+});
+
+test('a stored choice wins over GPC in and out of region', () => {
+  for (const inRegion of [true, false]) {
+    assert.deepEqual(consentPlan({ inRegion, choice: 'granted', optOut: true, gpc: true }), { consent: 'granted', banner: false });
+    assert.deepEqual(consentPlan({ inRegion, choice: 'denied', optOut: true, gpc: true }), { consent: 'denied', banner: false });
+  }
+});
+
+test('out of region with GPC: denied is queued before the tag loads, cookies cleared, no banner', () => {
+  const page = fakePage({ region: 'other', gpc: true, cookie: '_clck=abc; _clsk=def' });
+  const plan = startConsent(page.win, page.doc);
+  assert.equal(plan.banner, false);
+  assert.equal(page.appended.length, 1);
+  assert.deepEqual(page.appended[0].queueAtLoad, [denied]);
+  assert.ok(page.cookieWrites.includes('_clck=; Max-Age=0; path=/; domain=.museskills.dev'));
+  assert.ok(page.cookieWrites.includes('_clsk=; Max-Age=0; path=/'));
+});
+
+test('out of region with Do Not Track only: Clarity as before', () => {
+  const page = fakePage({ region: 'other', cookie: '_clck=abc' });
+  page.win.navigator.doNotTrack = '1';
+  const plan = startConsent(page.win, page.doc);
+  assert.equal(plan.banner, false);
+  assert.deepEqual(page.appended[0].queueAtLoad, []);
+  assert.deepEqual(page.cookieWrites, []);
+});
+
+test('out of region with GPC and a stored accept: granted', () => {
+  const page = fakePage({ region: 'other', gpc: true, choice: 'granted' });
+  startConsent(page.win, page.doc);
+  assert.deepEqual(page.appended[0].queueAtLoad, [granted]);
+});

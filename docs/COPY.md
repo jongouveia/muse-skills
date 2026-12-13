@@ -3,7 +3,7 @@
 ## Directory chrome
 
 - Site name: Muse Skills
-- Nav: Skills · Starter packs · Guides · About · Submit a skill
+- Nav: Skills · Starter packs · Guides · About · Submit a skill (below 360px wide the button shows "Submit"; its accessible name stays "Submit a skill")
 - Search placeholder: Search skills
 - Filter panel: Clear filters · "{n} of {m} skills" · group labels "category" and "type"
 - Empty state: No skills match your filters.
@@ -100,7 +100,7 @@ Strings live in `PROMPT_COPY.build` in `src/lib/categories.ts`; a Space entry sw
 - Date line (under the lead): Effective December 13, 2026.
 - Analytics: The site uses Microsoft Clarity to see how visitors use its pages. Clarity is the only analytics tool on the site. It records session replays and heatmaps, which show how you scroll, click and move through a page. Clarity sets cookies in your browser, including `_clck` and `_clsk`. `_clck` keeps a Clarity user ID for this site, and `_clsk` joins your page views into one session recording. Microsoft processes this data under the Microsoft Privacy Statement (link: https://privacy.microsoft.com/privacystatement).
 - Submissions: The submit form does not send anything to us. It opens a prefilled issue on GitHub, and nothing is posted until you create that issue there. The GitHub General Privacy Statement (link: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) covers the issue.
-- Consent (after the Analytics paragraph): If you visit from the European Economic Area, the United Kingdom or Switzerland, the site asks before Clarity sets these cookies, and until you accept, Clarity records your visit without cookies. You can change your choice under Cookie settings. ("Cookie settings" is a button that reopens the consent bar.)
+- Consent (after the Analytics paragraph): If you visit from the European Economic Area, the United Kingdom or Switzerland, the site asks before Clarity sets these cookies, and until you accept, Clarity records your visit without cookies. If your browser sends a Global Privacy Control signal, the site treats it as a decline wherever you visit from, and Clarity runs without cookies. A choice you make under Cookie settings replaces that signal, and you can change it there at any time. ("Cookie settings" is a button that reopens the consent bar.)
 - Theme setting: The site saves your light or dark theme choice in your browser's local storage. That choice is not sent to us.
 - Contact: Send questions about this page to jon@pixelcove.co.
 

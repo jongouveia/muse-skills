@@ -24,7 +24,7 @@ const { data } = entry;
       <TrustBadge verified={data.source_verified} title={promptCopy(entry).tested} />
       <Badge variant="secondary">{typeName(data.type)}</Badge>
       {showCategory && <Badge variant="outline" href={`/category/${categorySlug(data.category)}/`} class="hover:bg-accent">{categoryName(data.category)}</Badge>}
-      {data.includes.map((item) => <Badge variant="outline" class="text-[11px]">{item}</Badge>)}
+      {data.includes.map((item) => <Badge variant="outline" wrap class="text-[11px]">{item}</Badge>)}
     </div>
     <p class="text-xs text-muted-foreground">
       {data.origin === 'directory' ? 'by Muse Skills editors · Written for this directory' : `shared by ${data.author}`}
