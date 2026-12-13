@@ -3,7 +3,7 @@
 ## Directory chrome
 
 - Site name: Muse Skills
-- Nav: Skills · Starter packs · Guides · About · Submit a skill
+- Nav: Skills · Starter packs · Guides · About · Submit a skill (below 360px wide the button shows "Submit"; its accessible name stays "Submit a skill")
 - Search placeholder: Search skills
 - Filter panel: Clear filters · "{n} of {m} skills" · group labels "category" and "type"
 - Empty state: No skills match your filters.

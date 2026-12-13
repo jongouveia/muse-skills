@@ -4,15 +4,20 @@ interface Props {
   as?: 'span' | 'button' | 'a';
   href?: string;
   class?: string;
+  /** Let long text wrap inside the badge (entry data such as `includes`). */
+  wrap?: boolean;
   [key: string]: unknown;
 }
 
-const { variant = 'secondary', as, href, class: className = '', ...rest } = Astro.props;
+const { variant = 'secondary', as, href, class: className = '', wrap = false, ...rest } = Astro.props;
 const Tag = as ?? (href ? 'a' : 'span');
 const variants = {
   secondary: 'border-transparent bg-secondary text-secondary-foreground',
   outline: 'text-foreground',
 };
-const classes = `inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-colors ${variants[variant]} ${className}`;
+// Short labels stay on one line. Entry text can be a full sentence, so a
+// wrapping badge breaks its text instead of widening the page on phones.
+const whitespace = wrap ? 'max-w-full whitespace-normal break-words' : 'whitespace-nowrap';
+const classes = `inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${whitespace} transition-colors ${variants[variant]} ${className}`;
 ---
 <Tag href={href} class={classes} {...rest}><slot /></Tag>
