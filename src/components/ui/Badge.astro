@@ -17,7 +17,7 @@ const variants = {
 };
 // Short labels stay on one line. Entry text can be a full sentence, so a
 // wrapping badge breaks its text instead of widening the page on phones.
-const whitespace = wrap ? 'max-w-full whitespace-normal break-words' : 'whitespace-nowrap';
+const whitespace = wrap ? 'max-w-full whitespace-normal wrap-anywhere' : 'whitespace-nowrap';
 const classes = `inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${whitespace} transition-colors ${variants[variant]} ${className}`;
 ---
 <Tag href={href} class={classes} {...rest}><slot /></Tag>

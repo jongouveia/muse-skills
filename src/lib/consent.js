@@ -6,7 +6,7 @@
 // Switzerland (Microsoft, since 2025-10-31). Visitors there get the banner and
 // Clarity runs cookieless until they accept. Everyone else gets Clarity as
 // before, with no banner and no consent call, unless the browser sends Global
-// Privacy Control: that counts as a decline everywhere (Jon, 2026-12-13).
+// Privacy Control: that counts as a decline everywhere.
 
 export const CLARITY_ID = 'zsiakkz8ao';
 export const STORAGE_KEY = 'muse.consent';

@@ -18,7 +18,7 @@ function astroFiles(dir) {
 
 test('the wrap variant lets badge text break inside the page width', () => {
   const badge = readFileSync(join(root, 'src/components/ui/Badge.astro'), 'utf8');
-  assert.match(badge, /wrap \? 'max-w-full whitespace-normal break-words'/);
+  assert.match(badge, /wrap \? 'max-w-full whitespace-normal wrap-anywhere'/);
 });
 
 test('every badge that renders an includes item wraps', () => {

@@ -263,7 +263,7 @@ One container width. Header, footer, 404, index, category, and entry pages all c
 
 Vertical rhythm on a page is 40px between major sections (`space-y-10` on index and category, `mt-10` between entry sections, 32px `space-y-8` between the breadcrumb and the entry grid). Inside a section, a heading is followed by 12px (`mt-3`) before its lead or paragraph, 16px (`mt-4`) before a card, 20px (`mt-5`) before a list.
 
-The header is sticky (`top-0`, `z-50`) with a 1px bottom border and a translucent background (`bg-background/95`, `bg-background/80` with `backdrop-blur` when supported). It has two rows, 96px in total. The first row (56px, `h-14`) holds the wordmark with its "Independent" label, the nav links (12px gap, hidden below 640px), then a right cluster (8px gap): the search form (176px wide, hidden below 768px, only on non-home pages), the ghost icon theme toggle, and the sm primary "Submit a skill" button. The second row (40px, `h-10`) is the category nav: every category that has entries, in `CATEGORIES` order, 20px gap, scrolling sideways without a visible scrollbar when it overflows. `html` has `scroll-padding-top: 7rem` so anchors clear both rows.
+The header is sticky (`top-0`, `z-50`) with a 1px bottom border and a translucent background (`bg-background/95`, `bg-background/80` with `backdrop-blur` when supported). It has two rows, 96px in total. The first row (56px, `h-14`) holds the wordmark with its "Independent" label, the nav links (12px gap, hidden below 640px), then a right cluster (8px gap): the search form (176px wide, hidden below 768px, only on non-home pages), the ghost icon theme toggle, and the sm primary "Submit a skill" button (below 360px it shows "Submit" and keeps "Submit a skill" as its accessible name, so the row fits at 320px). The second row (40px, `h-10`) is the category nav: every category that has entries, in `CATEGORIES` order, 20px gap, scrolling sideways without a visible scrollbar when it overflows. `html` has `scroll-padding-top: 7rem` so anchors clear both rows.
 
 Skill rows are a `divide-y` list. Each row is 20px padded top and bottom (`py-5`), a column on mobile (16px gap) that becomes a row at 640px with the text block left and the two action buttons right-aligned. Badges within a row wrap with 6px gaps.
 
@@ -271,7 +271,7 @@ The filter panel is a card with 16px padding and 16px between its sub-rows. The 
 
 The entry page splits at 1024px into a main column and a 280px details column with 40px gap (`lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-10`). The details card is sticky at 112px from the top (`lg:sticky lg:top-28`) so it clears the 96px header. Below 1024px the aside follows the main column with a 40px gap. The "How it works" list is one column that becomes three at 768px with 24px gaps. The footer is one column that becomes three at 768px with 40px gaps and 40px vertical padding.
 
-Breakpoints in use: 640px (`sm`), 768px (`md`), 1024px (`lg`). The document has a 320px minimum width and never scrolls horizontally; code surfaces scroll inside their card (`overflow-x-auto` on `pre`, `overflow-auto` on the textarea).
+Breakpoints in use: 640px (`sm`), 768px (`md`), 1024px (`lg`), plus one `max-[359px]` rule for the header Submit label. The document has a 320px minimum width and never scrolls horizontally; code surfaces scroll inside their card (`overflow-x-auto` on `pre`, `overflow-auto` on the textarea).
 
 ## Elevation & Depth
 
@@ -308,6 +308,7 @@ Quiet and compact; the primary is a solid ink block, everything else is paper.
 - **Style:** `inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-colors`.
 - **Secondary:** `border-transparent bg-secondary text-secondary-foreground`. Names the entry type ("skill", "prompt pack", "workflow", "config"). Always first in a badge run.
 - **Outline:** `text-foreground` with the default `border`. Names the category (as a link with `hover:bg-accent`) and each `includes` item (at `text-[11px]`).
+- **Wrap:** the `wrap` prop swaps `whitespace-nowrap` for `max-w-full whitespace-normal wrap-anywhere`. Every `includes` badge uses it, because an item can be a full sentence; `scripts/badge-wrap.test.mjs` checks this.
 - **Filter chip:** an outline badge rendered as a `<button>` with `gap-1.5 tabular-nums hover:bg-accent`, a count in `text-muted-foreground`, and `aria-pressed`. Pressed state comes from the global rule `[data-filter][aria-pressed="true"]`: `border-color`, `background` become `primary`, text becomes `primary-foreground`, and the count span drops to 70% of `primary-foreground` via `color-mix`. Clicking a pressed chip clears it; one chip per group.
 
 ### Cards / Containers
