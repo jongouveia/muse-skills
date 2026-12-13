@@ -1,20 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as consent from '../src/lib/consent.js';
 import {
   STORAGE_KEY,
+  acceptBlocked,
   applyChoice,
   clearClarityCookies,
   consentPlan,
+  effectiveChoice,
   inConsentRegion,
   isConsentTimeZone,
   loadClarity,
   regionForCountry,
   startConsent,
 } from '../src/lib/consent.js';
-
-const acceptBlocked = (nav) => consent.acceptBlocked(nav);
-const effectiveChoice = (nav, choice) => consent.effectiveChoice(nav, choice);
 
 test('EEA, UK and Swiss countries are in region; others are not', () => {
   for (const code of ['DE', 'FR', 'IE', 'IS', 'LI', 'NO', 'GB', 'CH', 'RE', 'de']) {
