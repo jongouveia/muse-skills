@@ -1,0 +1,147 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  STORAGE_KEY,
+  applyChoice,
+  clearClarityCookies,
+  consentPlan,
+  inConsentRegion,
+  isConsentTimeZone,
+  loadClarity,
+  regionForCountry,
+  startConsent,
+} from '../src/lib/consent.js';
+
+test('EEA, UK and Swiss countries are in region; others are not', () => {
+  for (const code of ['DE', 'FR', 'IE', 'IS', 'LI', 'NO', 'GB', 'CH', 'RE', 'de']) {
+    assert.equal(regionForCountry(code), 'eea', code);
+  }
+  for (const code of ['US', 'CA', 'BR', 'IN', 'TR', 'RU', 'JP']) {
+    assert.equal(regionForCountry(code), 'other', code);
+  }
+});
+
+test('unknown, Tor and missing countries give no region; known ones do', () => {
+  assert.equal(regionForCountry('CH'), 'eea');
+  for (const code of ['XX', 'T1', '', undefined, null, 'USA']) {
+    assert.equal(regionForCountry(code), null, String(code));
+  }
+});
+
+test('time zone fallback covers Europe and the four Atlantic zones', () => {
+  for (const tz of ['Europe/Berlin', 'Europe/London', 'Europe/Zurich', 'Atlantic/Reykjavik', 'Atlantic/Canary', 'Atlantic/Madeira', 'Atlantic/Azores']) {
+    assert.equal(isConsentTimeZone(tz), true, tz);
+  }
+  for (const tz of ['America/New_York', 'Asia/Tokyo', 'Atlantic/Bermuda', 'UTC', undefined]) {
+    assert.equal(isConsentTimeZone(tz), false, String(tz));
+  }
+});
+
+test('the geo region wins over the time zone', () => {
+  assert.equal(inConsentRegion({ region: 'eea', timeZone: 'America/New_York' }), true);
+  assert.equal(inConsentRegion({ region: 'other', timeZone: 'Europe/Paris' }), false);
+  assert.equal(inConsentRegion({ region: undefined, timeZone: 'Europe/Paris' }), true);
+  assert.equal(inConsentRegion({ region: undefined, timeZone: 'America/Chicago' }), false);
+});
+
+test('consent plan', () => {
+  assert.deepEqual(consentPlan({ inRegion: false, choice: null, optOut: false }), { consent: null, banner: false });
+  assert.deepEqual(consentPlan({ inRegion: false, choice: null, optOut: true }), { consent: null, banner: false });
+  assert.deepEqual(consentPlan({ inRegion: true, choice: null, optOut: false }), { consent: 'denied', banner: true });
+  assert.deepEqual(consentPlan({ inRegion: true, choice: null, optOut: true }), { consent: 'denied', banner: false });
+  assert.deepEqual(consentPlan({ inRegion: true, choice: 'granted', optOut: false }), { consent: 'granted', banner: false });
+  assert.deepEqual(consentPlan({ inRegion: true, choice: 'denied', optOut: false }), { consent: 'denied', banner: false });
+  assert.deepEqual(consentPlan({ inRegion: false, choice: 'denied', optOut: false }), { consent: 'denied', banner: false });
+});
+
+function fakePage({ region, choice, gpc = false, cookie = '' } = {}) {
+  const appended = [];
+  const store = new Map(choice ? [[STORAGE_KEY, choice]] : []);
+  const cookieWrites = [];
+  const doc = {
+    documentElement: { dataset: region ? { consentRegion: region } : {} },
+    head: { appendChild: (el) => appended.push(el) },
+    createElement: () => ({}),
+    querySelector: () => (appended.length ? appended[0] : null),
+    get cookie() { return cookie; },
+    set cookie(value) { cookieWrites.push(value); },
+  };
+  const win = {
+    localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
+    navigator: { globalPrivacyControl: gpc },
+    location: { hostname: 'museskills.dev' },
+  };
+  // Records what is in Clarity's queue at the moment the tag is appended.
+  doc.head.appendChild = (el) => { el.queueAtLoad = [...(win.clarity?.q ?? [])].map((a) => [...a]); appended.push(el); };
+  return { win, doc, appended, store, cookieWrites };
+}
+
+const denied = ['consentv2', { ad_Storage: 'denied', analytics_Storage: 'denied' }];
+const granted = ['consentv2', { ad_Storage: 'granted', analytics_Storage: 'granted' }];
+
+test('in region with no choice: consent denied is queued before the tag loads, banner shown', () => {
+  const page = fakePage({ region: 'eea' });
+  const plan = startConsent(page.win, page.doc);
+  assert.equal(plan.banner, true);
+  assert.equal(page.appended.length, 1);
+  assert.equal(page.appended[0].src, 'https://www.clarity.ms/tag/zsiakkz8ao');
+  assert.deepEqual(page.appended[0].queueAtLoad, [denied]);
+});
+
+test('out of region: tag loads with no consent call and no banner', () => {
+  const page = fakePage({ region: 'other' });
+  const plan = startConsent(page.win, page.doc);
+  assert.equal(plan.banner, false);
+  assert.equal(page.appended.length, 1);
+  assert.deepEqual(page.appended[0].queueAtLoad, []);
+});
+
+test('in region with GPC: denied, no banner', () => {
+  const page = fakePage({ region: 'eea', gpc: true });
+  const plan = startConsent(page.win, page.doc);
+  assert.equal(plan.banner, false);
+  assert.deepEqual(page.appended[0].queueAtLoad, [denied]);
+});
+
+test('stored grant sends consent granted before the tag loads', () => {
+  const page = fakePage({ region: 'eea', choice: 'granted' });
+  startConsent(page.win, page.doc);
+  assert.deepEqual(page.appended[0].queueAtLoad, [granted]);
+});
+
+test('the tag loads once', () => {
+  const page = fakePage({ region: 'other' });
+  assert.equal(loadClarity(page.win, page.doc, null), true);
+  assert.equal(loadClarity(page.win, page.doc, null), false);
+  assert.equal(page.appended.length, 1);
+});
+
+test('accept stores the choice and grants consent', () => {
+  const page = fakePage({ region: 'eea' });
+  startConsent(page.win, page.doc);
+  applyChoice(page.win, page.doc, 'granted');
+  assert.equal(page.store.get(STORAGE_KEY), 'granted');
+  assert.deepEqual([...page.win.clarity.q.at(-1)], granted);
+});
+
+test('decline stores the choice, denies consent and clears Clarity cookies', () => {
+  const page = fakePage({ region: 'eea', cookie: '_clck=abc; theme=x; _clsk=def' });
+  startConsent(page.win, page.doc);
+  page.cookieWrites.length = 0;
+  applyChoice(page.win, page.doc, 'denied');
+  assert.equal(page.store.get(STORAGE_KEY), 'denied');
+  assert.deepEqual([...page.win.clarity.q.at(-1)], denied);
+  assert.ok(page.cookieWrites.includes('_clck=; Max-Age=0; path=/; domain=.museskills.dev'));
+  assert.ok(page.cookieWrites.includes('_clsk=; Max-Age=0; path=/'));
+  assert.ok(!page.cookieWrites.some((c) => c.startsWith('theme=')));
+});
+
+test('clearClarityCookies clears only _clck and _clsk', () => {
+  const writes = [];
+  clearClarityCookies({ set cookie(v) { writes.push(v); }, get cookie() { return 'a=1; _clsk=2'; } }, 'www.museskills.dev');
+  assert.deepEqual(writes, [
+    '_clsk=; Max-Age=0; path=/',
+    '_clsk=; Max-Age=0; path=/; domain=www.museskills.dev',
+    '_clsk=; Max-Age=0; path=/; domain=.museskills.dev',
+  ]);
+});

@@ -1,0 +1,83 @@
+---
+// Loads Clarity and, for visitors in the EEA, the UK and Switzerland, asks
+// before Clarity sets cookies. Rules live in src/lib/consent.js.
+// Any element with data-consent-open (footer, privacy page) reopens the bar.
+---
+<div
+  id="consent-banner"
+  class="fixed inset-x-0 bottom-0 z-40 max-w-screen border-t bg-background"
+  role="region"
+  aria-label="Cookie choice"
+  hidden
+>
+  <div class="mx-auto flex w-full max-w-4xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+    <p class="text-sm">Choose whether Muse Skills may use Microsoft Clarity cookies to see how visitors use the site. <a class="whitespace-nowrap underline" href="/privacy/">Privacy policy</a></p>
+    <div class="grid shrink-0 grid-cols-2 gap-2 sm:flex">
+      <button type="button" class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground" data-consent-choice="granted">Accept</button>
+      <button type="button" class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground" data-consent-choice="denied">Decline</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { STORAGE_KEY, applyChoice, readChoice, sendClarityConsent, startConsent } from '../lib/consent.js';
+
+  const banner = document.getElementById('consent-banner');
+  let opener: HTMLElement | null = null;
+
+  // Room under the page so the fixed bar never covers the footer.
+  const pad = () => {
+    if (banner && !banner.hidden) document.body.style.paddingBottom = `${banner.offsetHeight}px`;
+  };
+
+  function show(fromSettings: HTMLElement | null) {
+    if (!banner) return;
+    opener = fromSettings;
+    banner.hidden = false;
+    pad();
+    window.addEventListener('resize', pad);
+    if (fromSettings) banner.querySelector('button')?.focus();
+  }
+
+  function hide() {
+    if (!banner || banner.hidden) return;
+    banner.hidden = true;
+    document.body.style.paddingBottom = '';
+    window.removeEventListener('resize', pad);
+    // Return focus to the Cookie settings button, or to the page when the
+    // bar opened on its own, so keyboard users keep their place.
+    if (banner.contains(document.activeElement) || opener) {
+      const main = document.getElementById('main-content');
+      if (opener) opener.focus();
+      else if (main) { main.tabIndex = -1; main.focus({ preventScroll: true }); }
+    }
+    opener = null;
+  }
+
+  const plan = startConsent(window, document);
+  if (plan.banner) show(null);
+
+  banner?.addEventListener('click', (event) => {
+    const target = event.target;
+    const button = target instanceof Element ? target.closest('[data-consent-choice]') : null;
+    const value = button?.getAttribute('data-consent-choice');
+    if (value !== 'granted' && value !== 'denied') return;
+    applyChoice(window, document, value);
+    hide();
+  });
+
+  document.addEventListener('click', (event) => {
+    const target = event.target;
+    const trigger = target instanceof Element ? target.closest('[data-consent-open]') : null;
+    if (trigger instanceof HTMLElement) show(trigger);
+  });
+
+  // A choice made in another tab applies here too.
+  window.addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_KEY) return;
+    const choice = readChoice(window.localStorage);
+    if (!choice) return;
+    sendClarityConsent(window, choice);
+    hide();
+  });
+</script>
