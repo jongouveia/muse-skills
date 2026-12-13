@@ -96,13 +96,12 @@ Strings live in `PROMPT_COPY.build` in `src/lib/categories.ts`; a Space entry sw
 
 - Title: Privacy policy | Muse Skills
 - H1: Privacy policy
-- Date line: Effective December 13, 2026.
 - Lead: Muse Skills has no accounts and no sign-in. This page explains what the site records when you visit and where that data goes.
+- Date line (under the lead): Effective December 13, 2026.
 - Analytics: The site uses Microsoft Clarity to see how visitors use its pages. Clarity is the only analytics tool on the site. It records session replays and heatmaps, which show how you scroll, click and move through a page. Clarity sets cookies in your browser, including `_clck` and `_clsk`. `_clck` keeps a Clarity user ID for this site, and `_clsk` joins your page views into one session recording. Microsoft processes this data under the Microsoft Privacy Statement (link: https://privacy.microsoft.com/privacystatement).
-- Submissions: The submit form does not send anything to us. It opens a prefilled issue on GitHub, and nothing is posted until you create that issue there. The GitHub General Privacy Statement (link) covers the issue.
+- Submissions: The submit form does not send anything to us. It opens a prefilled issue on GitHub, and nothing is posted until you create that issue there. The GitHub General Privacy Statement (link: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) covers the issue.
 - Theme setting: The site saves your light or dark theme choice in your browser's local storage. That choice is not sent to us.
 - Contact: Send questions about this page to jon@pixelcove.co.
-- Clarity and this page must change together: a new analytics tool, cookie or form that sends data needs this page updated in the same PR.
 
 ## Starter packs
 
