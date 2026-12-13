@@ -59,12 +59,13 @@ export function inConsentRegion({ region, timeZone }) {
  *   consent null means no consentv2 call (Clarity as before).
  */
 export function consentPlan({ inRegion, choice, optOut, gpc = false }) {
-  // A stored choice wins everywhere, over GPC too: anyone can accept or
-  // decline from Cookie settings, and the same rule holds in and out of region.
+  // Global Privacy Control counts as a decline for every visitor and wins
+  // over a stored Accept, in and out of region.
+  if (gpc) return { consent: 'denied', banner: false };
+  // Otherwise a stored choice wins everywhere: anyone can accept or decline
+  // from Cookie settings.
   if (choice === 'granted') return { consent: 'granted', banner: false };
   if (choice === 'denied') return { consent: 'denied', banner: false };
-  // Global Privacy Control counts as a decline for every visitor.
-  if (gpc) return { consent: 'denied', banner: false };
   if (!inRegion) return { consent: null, banner: false };
   // In region, Do Not Track counts as a decline too. Outside it, DNT changes
   // nothing: only GPC carries legal weight there.
@@ -136,14 +137,33 @@ export function writeChoice(storage, value) {
   try { storage?.setItem(STORAGE_KEY, value); } catch { /* storage blocked: the choice lasts this page view */ }
 }
 
+/** True when the browser's GPC signal blocks an Accept. */
+export function acceptBlocked(nav) {
+  return hasGpcSignal(nav);
+}
+
+/**
+ * The consent state a stored choice may set, or null when it sets none.
+ * While GPC is on, a granted choice (for example from another tab) stays
+ * denied.
+ */
+export function effectiveChoice(nav, choice) {
+  if (choice !== 'granted' && choice !== 'denied') return null;
+  return choice === 'granted' && acceptBlocked(nav) ? 'denied' : choice;
+}
+
 /**
  * Applies a visitor's choice: stores it, tells Clarity, and on decline
- * removes the Clarity cookies.
+ * removes the Clarity cookies. While GPC is on, Accept is refused: nothing
+ * is stored or sent, and the function returns false.
+ * @returns {boolean} whether the choice was applied.
  */
 export function applyChoice(win, doc, value) {
+  if (value === 'granted' && acceptBlocked(win.navigator)) return false;
   writeChoice(win.localStorage, value);
   sendClarityConsent(win, value);
   if (value === 'denied') clearClarityCookies(doc, win.location.hostname);
+  return true;
 }
 
 /**
