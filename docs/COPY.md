@@ -123,7 +123,14 @@ Shown only to visitors in the EEA, the UK and Switzerland who have not chosen ye
 - Index h1: Guides
 - Guide copy lives in `src/content/guides/*.md` and passes desk.py and slopscan `--genre docs`.
 
+## Sitemap page
+
+- Title: Sitemap | Muse Skills
+- Meta description: Every page on Muse Skills: skills by category, Spaces, starter packs, guides, and the about, submit and privacy pages.
+- h1: Sitemap
+- Sections: Pages · Skills by category (each category, then its skills) · Spaces · Starter packs · Guides. Lists come from the content collections; `npm run build` fails if the page misses a URL in the XML sitemap.
+
 ## Footer
 
-- Columns: Browse (Skills, then each category) · Project (Starter packs, Guides, About, Submit a skill, Privacy, Cookie settings, GitHub). Cookie settings is a button that reopens the consent bar.
+- Columns: Browse (Skills, then each category) · Project (Starter packs, Guides, About, Submit a skill, Privacy, Sitemap, Cookie settings, GitHub). Cookie settings is a button that reopens the consent bar.
 - Note: Independent community directory. Not affiliated with Meta.
