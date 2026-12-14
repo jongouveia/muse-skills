@@ -10,6 +10,7 @@ import {
   inConsentRegion,
   isConsentTimeZone,
   loadClarity,
+  setChoice,
   regionForCountry,
   startConsent,
 } from '../src/lib/consent.js';
@@ -47,13 +48,13 @@ test('the geo region wins over the time zone', () => {
 });
 
 test('consent plan', () => {
-  assert.deepEqual(consentPlan({ inRegion: false, choice: null, optOut: false }), { consent: null, banner: false });
-  assert.deepEqual(consentPlan({ inRegion: false, choice: null, optOut: true }), { consent: null, banner: false });
-  assert.deepEqual(consentPlan({ inRegion: true, choice: null, optOut: false }), { consent: 'denied', banner: true });
-  assert.deepEqual(consentPlan({ inRegion: true, choice: null, optOut: true }), { consent: 'denied', banner: false });
-  assert.deepEqual(consentPlan({ inRegion: true, choice: 'granted', optOut: false }), { consent: 'granted', banner: false });
-  assert.deepEqual(consentPlan({ inRegion: true, choice: 'denied', optOut: false }), { consent: 'denied', banner: false });
-  assert.deepEqual(consentPlan({ inRegion: false, choice: 'denied', optOut: false }), { consent: 'denied', banner: false });
+  assert.deepEqual(consentPlan({ inRegion: false, choice: null, optOut: false }), { load: true, consent: null, banner: false });
+  assert.deepEqual(consentPlan({ inRegion: false, choice: null, optOut: true }), { load: true, consent: null, banner: false });
+  assert.deepEqual(consentPlan({ inRegion: true, choice: null, optOut: false }), { load: false, consent: 'denied', banner: true });
+  assert.deepEqual(consentPlan({ inRegion: true, choice: null, optOut: true }), { load: false, consent: 'denied', banner: false });
+  assert.deepEqual(consentPlan({ inRegion: true, choice: 'granted', optOut: false }), { load: true, consent: 'granted', banner: false });
+  assert.deepEqual(consentPlan({ inRegion: true, choice: 'denied', optOut: false }), { load: false, consent: 'denied', banner: false });
+  assert.deepEqual(consentPlan({ inRegion: false, choice: 'denied', optOut: false }), { load: false, consent: 'denied', banner: false });
 });
 
 function fakePage({ region, choice, gpc = false, cookie = '' } = {}) {
@@ -81,13 +82,73 @@ function fakePage({ region, choice, gpc = false, cookie = '' } = {}) {
 const denied = ['consentv2', { ad_Storage: 'denied', analytics_Storage: 'denied' }];
 const granted = ['consentv2', { ad_Storage: 'granted', analytics_Storage: 'granted' }];
 
-test('in region with no choice: consent denied is queued before the tag loads, banner shown', () => {
+test('in region with no choice: no Clarity tag, nothing queued, banner shown', () => {
   const page = fakePage({ region: 'eea' });
   const plan = startConsent(page.win, page.doc);
   assert.equal(plan.banner, true);
+  assert.equal(plan.load, false);
+  assert.equal(page.appended.length, 0);
+  assert.equal(page.win.clarity, undefined);
+});
+
+test('in region with no choice by time zone (no region attribute): no Clarity tag', () => {
+  const page = fakePage({});
+  const realIntl = globalThis.Intl;
+  globalThis.Intl = { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone: 'Europe/Berlin' }) }) };
+  try {
+    const plan = startConsent(page.win, page.doc);
+    assert.equal(plan.banner, true);
+  } finally {
+    globalThis.Intl = realIntl;
+  }
+  assert.equal(page.appended.length, 0);
+});
+
+test('in region, Accept loads the tag once with consent granted queued first', () => {
+  const page = fakePage({ region: 'eea' });
+  startConsent(page.win, page.doc);
+  assert.equal(applyChoice(page.win, page.doc, 'granted'), true);
   assert.equal(page.appended.length, 1);
   assert.equal(page.appended[0].src, 'https://www.clarity.ms/tag/zsiakkz8ao');
-  assert.deepEqual(page.appended[0].queueAtLoad, [denied]);
+  assert.deepEqual(page.appended[0].queueAtLoad, [granted]);
+  applyChoice(page.win, page.doc, 'granted');
+  assert.equal(page.appended.length, 1);
+});
+
+test('in region, Decline loads nothing and queues nothing', () => {
+  const page = fakePage({ region: 'eea' });
+  startConsent(page.win, page.doc);
+  applyChoice(page.win, page.doc, 'denied');
+  assert.equal(page.appended.length, 0);
+  assert.equal(page.win.clarity, undefined);
+});
+
+for (const region of ['eea', 'other']) {
+  test(`${region}: a stored decline loads no tag`, () => {
+    const page = fakePage({ region, choice: 'denied', cookie: '_clck=abc' });
+    const plan = startConsent(page.win, page.doc);
+    assert.equal(plan.banner, false);
+    assert.equal(page.appended.length, 0);
+    assert.ok(page.cookieWrites.includes('_clck=; Max-Age=0; path=/'));
+  });
+}
+
+test('in region with Do Not Track: no tag, no banner', () => {
+  const page = fakePage({ region: 'eea' });
+  page.win.navigator.doNotTrack = '1';
+  const plan = startConsent(page.win, page.doc);
+  assert.equal(plan.banner, false);
+  assert.equal(page.appended.length, 0);
+});
+
+test('a grant from another tab loads the tag; a decline from another tab loads nothing', () => {
+  const page = fakePage({ region: 'eea' });
+  startConsent(page.win, page.doc);
+  setChoice(page.win, page.doc, 'denied');
+  assert.equal(page.appended.length, 0);
+  setChoice(page.win, page.doc, 'granted');
+  assert.equal(page.appended.length, 1);
+  assert.deepEqual(page.appended[0].queueAtLoad, [granted]);
 });
 
 test('out of region: tag loads with no consent call and no banner', () => {
@@ -98,11 +159,11 @@ test('out of region: tag loads with no consent call and no banner', () => {
   assert.deepEqual(page.appended[0].queueAtLoad, []);
 });
 
-test('in region with GPC: denied, no banner', () => {
+test('in region with GPC: no tag, no banner', () => {
   const page = fakePage({ region: 'eea', gpc: true });
   const plan = startConsent(page.win, page.doc);
   assert.equal(plan.banner, false);
-  assert.deepEqual(page.appended[0].queueAtLoad, [denied]);
+  assert.equal(page.appended.length, 0);
 });
 
 test('stored grant sends consent granted before the tag loads', () => {
@@ -126,8 +187,16 @@ test('accept stores the choice and grants consent', () => {
   assert.deepEqual([...page.win.clarity.q.at(-1)], granted);
 });
 
-test('decline stores the choice, denies consent and clears Clarity cookies', () => {
-  const page = fakePage({ region: 'eea', cookie: '_clck=abc; theme=x; _clsk=def' });
+test('out of region, Accept grants consent to the running tag', () => {
+  const page = fakePage({ region: 'other' });
+  startConsent(page.win, page.doc);
+  applyChoice(page.win, page.doc, 'granted');
+  assert.equal(page.appended.length, 1);
+  assert.deepEqual([...page.win.clarity.q.at(-1)], granted);
+});
+
+test('decline on a page where Clarity runs stores the choice, denies consent and clears Clarity cookies', () => {
+  const page = fakePage({ region: 'other', cookie: '_clck=abc; theme=x; _clsk=def' });
   startConsent(page.win, page.doc);
   page.cookieWrites.length = 0;
   applyChoice(page.win, page.doc, 'denied');
@@ -149,28 +218,27 @@ test('clearClarityCookies clears only _clck and _clsk', () => {
 });
 
 test('GPC outside the region counts as a decline; DNT alone does not', () => {
-  assert.deepEqual(consentPlan({ inRegion: false, choice: null, optOut: true, gpc: true }), { consent: 'denied', banner: false });
-  assert.deepEqual(consentPlan({ inRegion: false, choice: null, optOut: true, gpc: false }), { consent: null, banner: false });
-  assert.deepEqual(consentPlan({ inRegion: true, choice: null, optOut: true, gpc: true }), { consent: 'denied', banner: false });
+  assert.deepEqual(consentPlan({ inRegion: false, choice: null, optOut: true, gpc: true }), { load: false, consent: 'denied', banner: false });
+  assert.deepEqual(consentPlan({ inRegion: false, choice: null, optOut: true, gpc: false }), { load: true, consent: null, banner: false });
+  assert.deepEqual(consentPlan({ inRegion: true, choice: null, optOut: true, gpc: true }), { load: false, consent: 'denied', banner: false });
 });
 
 test('GPC wins over a stored accept in and out of region', () => {
   for (const inRegion of [true, false]) {
-    assert.deepEqual(consentPlan({ inRegion, choice: 'granted', optOut: true, gpc: true }), { consent: 'denied', banner: false });
-    assert.deepEqual(consentPlan({ inRegion, choice: 'denied', optOut: true, gpc: true }), { consent: 'denied', banner: false });
+    assert.deepEqual(consentPlan({ inRegion, choice: 'granted', optOut: true, gpc: true }), { load: false, consent: 'denied', banner: false });
+    assert.deepEqual(consentPlan({ inRegion, choice: 'denied', optOut: true, gpc: true }), { load: false, consent: 'denied', banner: false });
   }
 });
 
 test('without GPC a stored accept still wins over Do Not Track', () => {
-  assert.deepEqual(consentPlan({ inRegion: true, choice: 'granted', optOut: true, gpc: false }), { consent: 'granted', banner: false });
+  assert.deepEqual(consentPlan({ inRegion: true, choice: 'granted', optOut: true, gpc: false }), { load: true, consent: 'granted', banner: false });
 });
 
-test('out of region with GPC: denied is queued before the tag loads, cookies cleared, no banner', () => {
+test('out of region with GPC: no tag, cookies cleared, no banner', () => {
   const page = fakePage({ region: 'other', gpc: true, cookie: '_clck=abc; _clsk=def' });
   const plan = startConsent(page.win, page.doc);
   assert.equal(plan.banner, false);
-  assert.equal(page.appended.length, 1);
-  assert.deepEqual(page.appended[0].queueAtLoad, [denied]);
+  assert.equal(page.appended.length, 0);
   assert.ok(page.cookieWrites.includes('_clck=; Max-Age=0; path=/; domain=.museskills.dev'));
   assert.ok(page.cookieWrites.includes('_clsk=; Max-Age=0; path=/'));
 });
@@ -185,11 +253,11 @@ test('out of region with Do Not Track only: Clarity as before', () => {
 });
 
 for (const region of ['eea', 'other']) {
-  test(`${region}: GPC after an earlier accept denies consent and deletes the Clarity cookies`, () => {
+  test(`${region}: GPC after an earlier accept loads no tag and deletes the Clarity cookies`, () => {
     const page = fakePage({ region, gpc: true, choice: 'granted', cookie: '_clck=abc; _clsk=def' });
     const plan = startConsent(page.win, page.doc);
     assert.equal(plan.banner, false);
-    assert.deepEqual(page.appended[0].queueAtLoad, [denied]);
+    assert.equal(page.appended.length, 0);
     assert.ok(page.cookieWrites.includes('_clck=; Max-Age=0; path=/; domain=.museskills.dev'));
     assert.ok(page.cookieWrites.includes('_clsk=; Max-Age=0; path=/; domain=.museskills.dev'));
   });
@@ -198,10 +266,10 @@ for (const region of ['eea', 'other']) {
 test('while GPC is on, Accept is refused: nothing stored, no grant sent', () => {
   const page = fakePage({ region: 'eea', gpc: true });
   startConsent(page.win, page.doc);
-  const queued = page.win.clarity.q.length;
   assert.equal(applyChoice(page.win, page.doc, 'granted'), false);
   assert.equal(page.store.get(STORAGE_KEY), undefined);
-  assert.equal(page.win.clarity.q.length, queued);
+  assert.equal(page.appended.length, 0);
+  assert.equal(page.win.clarity, undefined);
   assert.ok(acceptBlocked(page.win.navigator));
 });
 
