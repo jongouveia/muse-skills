@@ -4,12 +4,16 @@
 //
 // Clarity needs a consent signal for visits from the EEA, the UK and
 // Switzerland (Microsoft, since 2025-10-31). Visitors there get the banner and
-// Clarity runs cookieless until they accept. Everyone else gets Clarity as
-// before, with no banner and no consent call, unless the browser sends Global
-// Privacy Control: that counts as a decline everywhere.
+// the Clarity tag does not load until they accept: Clarity's cookieless mode
+// (consentv2 denied) still lets the tag set CLID and sync Microsoft's MUID
+// cookies on clarity.ms and bing.com, so nothing is requested from Clarity
+// before consent. Everyone else gets Clarity as before, with no banner and no
+// consent call, unless the browser sends Global Privacy Control or the visitor
+// declined: then the tag does not load.
 
 export const CLARITY_ID = 'zsiakkz8ao';
 export const STORAGE_KEY = 'muse.consent';
+const TAG_SELECTOR = 'script[src^="https://www.clarity.ms/tag/"]';
 
 // EU 27, plus the EU outermost regions and Åland, which carry their own ISO
 // codes in geo lookups; then Iceland, Liechtenstein, Norway (EEA), the UK and
@@ -55,22 +59,27 @@ export function inConsentRegion({ region, timeZone }) {
 /**
  * @param {{ inRegion: boolean, choice: string | null, optOut: boolean, gpc?: boolean }} input
  *   optOut: Global Privacy Control or Do Not Track. gpc: Global Privacy Control alone.
- * @returns {{ consent: 'granted' | 'denied' | null, banner: boolean }}
- *   consent null means no consentv2 call (Clarity as before).
+ * @returns {{ load: boolean, consent: 'granted' | 'denied' | null, banner: boolean }}
+ *   load: whether the Clarity tag loads on this page. consent 'granted' is
+ *   sent before the tag loads; 'denied' means no tag and the Clarity cookies
+ *   are cleared; null means the tag loads with no consentv2 call (Clarity as
+ *   before).
  */
 export function consentPlan({ inRegion, choice, optOut, gpc = false }) {
+  const noTag = (banner) => ({ load: false, consent: 'denied', banner });
   // Global Privacy Control counts as a decline for every visitor and wins
   // over a stored Accept, in and out of region.
-  if (gpc) return { consent: 'denied', banner: false };
+  if (gpc) return noTag(false);
   // Otherwise a stored choice wins everywhere: anyone can accept or decline
   // from Cookie settings.
-  if (choice === 'granted') return { consent: 'granted', banner: false };
-  if (choice === 'denied') return { consent: 'denied', banner: false };
-  if (!inRegion) return { consent: null, banner: false };
+  if (choice === 'granted') return { load: true, consent: 'granted', banner: false };
+  if (choice === 'denied') return noTag(false);
+  if (!inRegion) return { load: true, consent: null, banner: false };
   // In region, Do Not Track counts as a decline too. Outside it, DNT changes
   // nothing: only GPC carries legal weight there.
-  if (optOut) return { consent: 'denied', banner: false };
-  return { consent: 'denied', banner: true };
+  if (optOut) return noTag(false);
+  // In region with no choice: no tag until the visitor accepts.
+  return noTag(true);
 }
 
 export function hasGpcSignal(nav) {
@@ -96,14 +105,21 @@ export function sendClarityConsent(win, state) {
   clarityStub(win)(...clarityConsentArgs(state));
 }
 
+/** True when the Clarity tag is already on the page. */
+export function clarityLoaded(doc) {
+  return Boolean(doc.querySelector(TAG_SELECTOR));
+}
+
 /**
- * Loads the Clarity tag once. The consent call goes in the queue first, so
- * Clarity starts in the right mode before it records anything.
+ * Loads the Clarity tag once. A grant goes in the queue first, so Clarity
+ * starts in that mode before it records anything. Call it only when the
+ * visitor may be tracked: the tag itself sets cookies.
+ * @param {'granted' | null} consent
  */
 export function loadClarity(win, doc, consent) {
   if (consent) sendClarityConsent(win, consent);
   else clarityStub(win);
-  if (doc.querySelector('script[src^="https://www.clarity.ms/tag/"]')) return false;
+  if (clarityLoaded(doc)) return false;
   const script = doc.createElement('script');
   script.async = true;
   script.src = `https://www.clarity.ms/tag/${CLARITY_ID}`;
@@ -153,22 +169,36 @@ export function effectiveChoice(nav, choice) {
 }
 
 /**
- * Applies a visitor's choice: stores it, tells Clarity, and on decline
- * removes the Clarity cookies. While GPC is on, Accept is refused: nothing
- * is stored or sent, and the function returns false.
+ * Sets a choice on this page. Accept loads the tag now (consent granted
+ * first) or grants consent to a tag already running. Decline tells a running
+ * tag to stop, never loads one, and removes the Clarity cookies. A tag cannot
+ * unload mid-page, so after a decline it is gone from the next page on.
+ */
+export function setChoice(win, doc, value) {
+  if (value === 'granted') {
+    loadClarity(win, doc, 'granted');
+    return;
+  }
+  if (clarityLoaded(doc)) sendClarityConsent(win, 'denied');
+  clearClarityCookies(doc, win.location.hostname);
+}
+
+/**
+ * Applies a visitor's choice: stores it and sets it on this page. While GPC
+ * is on, Accept is refused: nothing is stored, loaded or sent, and the
+ * function returns false.
  * @returns {boolean} whether the choice was applied.
  */
 export function applyChoice(win, doc, value) {
   if (value === 'granted' && acceptBlocked(win.navigator)) return false;
   writeChoice(win.localStorage, value);
-  sendClarityConsent(win, value);
-  if (value === 'denied') clearClarityCookies(doc, win.location.hostname);
+  setChoice(win, doc, value);
   return true;
 }
 
 /**
- * Page start: decides the plan, then loads Clarity in that mode.
- * @returns {{ consent: 'granted' | 'denied' | null, banner: boolean }}
+ * Page start: decides the plan, then loads Clarity only if the plan allows.
+ * @returns {{ load: boolean, consent: 'granted' | 'denied' | null, banner: boolean }}
  */
 export function startConsent(win, doc) {
   let timeZone;
@@ -180,6 +210,6 @@ export function startConsent(win, doc) {
     gpc: hasGpcSignal(win.navigator),
   });
   if (plan.consent === 'denied') clearClarityCookies(doc, win.location.hostname);
-  loadClarity(win, doc, plan.consent);
+  if (plan.load) loadClarity(win, doc, plan.consent);
   return plan;
 }

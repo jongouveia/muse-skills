@@ -1,7 +1,8 @@
 ---
 // Loads Clarity and, for visitors in the EEA, the UK and Switzerland, asks
-// before Clarity sets cookies. Global Privacy Control counts as a decline for
-// every visitor. Rules live in src/lib/consent.js.
+// first: the Clarity tag does not load until they accept. Global Privacy
+// Control counts as a decline for every visitor. Rules live in
+// src/lib/consent.js.
 // Any element with data-consent-open (footer, privacy page) reopens the bar.
 ---
 <div
@@ -13,8 +14,8 @@
 >
   <div class="mx-auto flex w-full max-w-4xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
     <div class="space-y-1">
-      <p class="text-sm">Choose whether Muse Skills may use Microsoft Clarity cookies to see how visitors use the site. <a class="whitespace-nowrap underline" href="/privacy/">Privacy policy</a></p>
-      <p id="consent-gpc-note" class="text-sm text-muted-foreground" hidden>Your browser's privacy signal keeps Clarity cookies off.</p>
+      <p class="text-sm">Choose whether Muse Skills may load Microsoft Clarity, which uses cookies to see how visitors use the site. <a class="whitespace-nowrap underline" href="/privacy/">Privacy policy</a></p>
+      <p id="consent-gpc-note" class="text-sm text-muted-foreground" hidden>Your browser's privacy signal keeps Clarity off.</p>
     </div>
     <div class="grid shrink-0 grid-cols-2 gap-2 sm:flex">
       <button type="button" class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50" data-consent-choice="granted">Accept</button>
@@ -24,7 +25,7 @@
 </div>
 
 <script>
-  import { STORAGE_KEY, acceptBlocked, applyChoice, effectiveChoice, readChoice, sendClarityConsent, startConsent } from '../lib/consent.js';
+  import { STORAGE_KEY, acceptBlocked, applyChoice, effectiveChoice, readChoice, setChoice, startConsent } from '../lib/consent.js';
 
   const banner = document.getElementById('consent-banner');
   let opener: HTMLElement | null = null;
@@ -92,7 +93,7 @@
     if (event.key !== STORAGE_KEY) return;
     const choice = effectiveChoice(navigator, readChoice(window.localStorage));
     if (!choice) return;
-    sendClarityConsent(window, choice);
+    setChoice(window, document, choice);
     hide();
   });
 </script>
