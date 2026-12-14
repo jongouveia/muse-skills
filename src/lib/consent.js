@@ -13,6 +13,7 @@
 
 export const CLARITY_ID = 'zsiakkz8ao';
 export const STORAGE_KEY = 'muse.consent';
+const TAG_SELECTOR = 'script[src^="https://www.clarity.ms/tag/"]';
 
 // EU 27, plus the EU outermost regions and Åland, which carry their own ISO
 // codes in geo lookups; then Iceland, Liechtenstein, Norway (EEA), the UK and
@@ -65,20 +66,20 @@ export function inConsentRegion({ region, timeZone }) {
  *   before).
  */
 export function consentPlan({ inRegion, choice, optOut, gpc = false }) {
-  const none = (banner) => ({ load: false, consent: 'denied', banner });
+  const noTag = (banner) => ({ load: false, consent: 'denied', banner });
   // Global Privacy Control counts as a decline for every visitor and wins
   // over a stored Accept, in and out of region.
-  if (gpc) return none(false);
+  if (gpc) return noTag(false);
   // Otherwise a stored choice wins everywhere: anyone can accept or decline
   // from Cookie settings.
   if (choice === 'granted') return { load: true, consent: 'granted', banner: false };
-  if (choice === 'denied') return none(false);
+  if (choice === 'denied') return noTag(false);
   if (!inRegion) return { load: true, consent: null, banner: false };
   // In region, Do Not Track counts as a decline too. Outside it, DNT changes
   // nothing: only GPC carries legal weight there.
-  if (optOut) return none(false);
+  if (optOut) return noTag(false);
   // In region with no choice: no tag until the visitor accepts.
-  return none(true);
+  return noTag(true);
 }
 
 export function hasGpcSignal(nav) {
@@ -103,8 +104,6 @@ function clarityStub(win) {
 export function sendClarityConsent(win, state) {
   clarityStub(win)(...clarityConsentArgs(state));
 }
-
-const TAG_SELECTOR = 'script[src^="https://www.clarity.ms/tag/"]';
 
 /** True when the Clarity tag is already on the page. */
 export function clarityLoaded(doc) {
@@ -211,6 +210,6 @@ export function startConsent(win, doc) {
     gpc: hasGpcSignal(win.navigator),
   });
   if (plan.consent === 'denied') clearClarityCookies(doc, win.location.hostname);
-  if (plan.load) loadClarity(win, doc, plan.consent === 'granted' ? 'granted' : null);
+  if (plan.load) loadClarity(win, doc, plan.consent);
   return plan;
 }
