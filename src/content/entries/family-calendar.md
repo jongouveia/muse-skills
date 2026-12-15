@@ -5,7 +5,7 @@ category: "productivity"
 type: "space"
 author: "Muse Skills editors"
 source_url: "https://github.com/jongouveia/muse-skills/blob/main/src/content/entries/family-calendar.md"
-source_verified: false
+source_verified: true
 origin: "directory"
 includes:
   - "Week view"
