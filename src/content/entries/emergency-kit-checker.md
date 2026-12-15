@@ -5,7 +5,7 @@ category: "home"
 type: "skill"
 author: "Muse Skills editors"
 source_url: "https://github.com/jongouveia/muse-skills/blob/main/src/content/entries/emergency-kit-checker.md"
-source_verified: false
+source_verified: true
 origin: "directory"
 includes:
   - "A checked inventory grouped by water, food, light, and first aid"
