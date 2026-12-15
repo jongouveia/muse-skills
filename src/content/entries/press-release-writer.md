@@ -5,7 +5,7 @@ category: "marketing"
 type: "skill"
 author: "Muse Skills editors"
 source_url: "https://github.com/jongouveia/muse-skills/blob/main/src/content/entries/press-release-writer.md"
-source_verified: false
+source_verified: true
 origin: "directory"
 includes:
   - "A headline and subheadline that state the news in plain words"
