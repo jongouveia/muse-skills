@@ -5,7 +5,7 @@ category: "creative"
 type: "space"
 author: "Muse Skills editors"
 source_url: "https://github.com/jongouveia/muse-skills/blob/main/src/content/entries/date-night-board.md"
-source_verified: false
+source_verified: true
 origin: "directory"
 includes:
   - "Restaurants to try"
